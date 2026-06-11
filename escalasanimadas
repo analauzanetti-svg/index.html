@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magia Musical - Escalas para Crianças</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tone.js (Motor de Som) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* Esconder barra de rolagem mas permitir o scroll */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Animações Mágicas */
+        @keyframes bump {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4) rotate(-10deg); color: #ec4899; }
+            100% { transform: scale(1); }
+        }
+        .animate-bump { animation: bump 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        
+        @keyframes heartPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5); fill: #ef4444; }
+            100% { transform: scale(1); }
+        }
+        .animate-heart { animation: heartPulse 0.3s ease-out; }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.8) translate(-50%, 50px); opacity: 0; }
+            60% { transform: scale(1.05) translate(-50%, -10px); opacity: 1; }
+            100% { transform: scale(1) translate(-50%, 0); opacity: 1; }
+        }
+        .animate-bounce-in { animation: bounceIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        
+        @keyframes bounceModal {
+            0% { transform: scale(0.8) translateY(50px); opacity: 0; }
+            60% { transform: scale(1.05) translateY(-10px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-bounce-modal { animation: bounceModal 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        
+        @keyframes noteFloat {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-50px) rotate(20deg); opacity: 0; }
+        }
+        .animate-note { animation: noteFloat 1.5s ease-out infinite; }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin { animation: spin 1s linear infinite; }
+    </style>
+</head>
+<body class="bg-sky-50 font-sans selection:bg-pink-300 text-slate-800 pb-24 relative overflow-x-hidden min-h-screen">
+
+    <!-- Toast Notification (Mensagem Mágica flutuante) -->
+    <div id="toast" class="hidden fixed top-20 left-1/2 transform -translate-x-1/2 bg-white px-6 py-3 rounded-full shadow-2xl border-b-4 border-pink-400 z-50 items-center gap-3 w-max max-w-[90vw] text-center">
+        <!-- Ícone Sparkles -->
+        <svg class="text-yellow-400 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        <span id="toast-msg" class="font-bold text-slate-700 text-sm sm:text-base"></span>
+    </div>
+
+    <!-- HEADER FIXO -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md shadow-sm border-b-4 border-pink-200 px-4 py-3 flex justify-between items-center rounded-b-3xl">
+        <div class="flex items-center gap-2">
+            <div class="bg-pink-400 text-white p-2 rounded-full shadow-md">
+                <!-- Ícone Música -->
+                <svg class="animate-bounce" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-black text-pink-500 tracking-tight leading-tight">
+                Magia<br class="sm:hidden"/><span class="text-purple-500">Musical</span>
+            </h1>
+        </div>
+
+        <div class="relative group cursor-pointer active:scale-95 transition-transform" onclick="showToast('A sua caixinha de músicas está pronta! 🎒')">
+            <div id="cart-icon-container" class="p-3 bg-sky-100 rounded-full transition-colors">
+                <!-- Ícone Carrinho -->
+                <svg id="cart-icon" class="text-sky-600 transition-all" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+            </div>
+            <span id="cart-badge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-6 h-6 items-center justify-center rounded-full border-2 border-white shadow-sm transform transition-transform scale-100 animate-bounce">
+                0
+            </span>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 pt-6">
+        
+        <!-- BOAS VINDAS -->
+        <section class="text-center mb-8">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-700 mb-2 flex justify-center items-center gap-2">
+                Olá, Pequeno Músico! 
+                <svg class="text-yellow-400" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            </h2>
+            <p class="text-slate-500 text-base sm:text-lg">Como se quer sentir hoje?</p>
+        </section>
+
+        <!-- FILTROS INTERATIVOS -->
+        <div class="flex overflow-x-auto hide-scrollbar gap-3 pb-4 mb-4 px-2 snap-x">
+            <button id="btn-filter-all" onclick="setFilter('all')" class="snap-center shrink-0 px-5 sm:px-6 py-3 rounded-full font-bold text-base sm:text-lg border-b-4 transition-all active:scale-95 bg-purple-500 border-purple-700 text-white shadow-lg">
+                🌈 Todas
+            </button>
+            <button id="btn-filter-major" onclick="setFilter('major')" class="snap-center shrink-0 px-5 sm:px-6 py-3 rounded-full font-bold text-base sm:text-lg border-b-4 transition-all active:scale-95 bg-white border-gray-200 text-gray-500 hover:bg-yellow-50">
+                ☀️ Felizes
+            </button>
+            <button id="btn-filter-minor" onclick="setFilter('minor')" class="snap-center shrink-0 px-5 sm:px-6 py-3 rounded-full font-bold text-base sm:text-lg border-b-4 transition-all active:scale-95 bg-white border-gray-200 text-gray-500 hover:bg-blue-50">
+                🌧️ Tristes
+            </button>
+        </div>
+
+        <h3 class="text-lg sm:text-xl font-bold text-slate-700 mb-4 ml-2">Escolha a sua Melodia:</h3>
+        
+        <!-- CARROSSEL / GRID DE PRODUTOS -->
+        <div id="music-grid" class="flex overflow-x-auto sm:grid sm:grid-cols-2 md:grid-cols-3 gap-6 pb-8 hide-scrollbar snap-x snap-mandatory pt-2 px-2">
+            <!-- As cartas serão renderizadas aqui pelo JavaScript -->
+        </div>
+    </main>
+
+    <!-- MODAL DE DETALHES -->
+    <div id="modal-container" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <!-- O conteúdo do modal será renderizado aqui pelo JavaScript -->
+    </div>
+
+    <!-- LÓGICA JAVASCRIPT DA APLICAÇÃO -->
+    <script>
+        // --- DADOS DOS PRODUTOS (MÚSICAS/ESCALAS) ---
+        const MUSICAS = [
+            {
+                id: 1,
+                title: 'Dó Maior Feliz',
+                type: 'major',
+                emoji: '🦁',
+                color: 'bg-yellow-300',
+                borderColor: 'border-yellow-400',
+                textColor: 'text-yellow-900',
+                shadow: 'shadow-yellow-300/50',
+                desc: 'O Leão Léo adora o Dó Maior! É uma escala muito alegre, como um dia de sol no parque e muita brincadeira!',
+                tag: 'Muito Feliz',
+                notes: ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5']
+            },
+            {
+                id: 2,
+                title: 'Lá Menor Calminho',
+                type: 'minor',
+                emoji: '🦉',
+                color: 'bg-blue-300',
+                borderColor: 'border-blue-400',
+                textColor: 'text-blue-900',
+                shadow: 'shadow-blue-300/50',
+                desc: 'A Coruja Sofia gosta do Lá Menor. É um sonzinho mais triste e misterioso, perfeito para ouvir a ver a chuva cair.',
+                tag: 'Pensativo',
+                notes: ['A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4']
+            },
+            {
+                id: 3,
+                title: 'Sol Maior Saltitante',
+                type: 'major',
+                emoji: '🐸',
+                color: 'bg-green-300',
+                borderColor: 'border-green-400',
+                textColor: 'text-green-900',
+                shadow: 'shadow-green-300/50',
+                desc: 'O Sapo Zé pula sem parar com o Sol Maior! Uma música cheia de energia para pular e dançar.',
+                tag: 'Energia Total',
+                notes: ['G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F#4', 'G4']
+            },
+            {
+                id: 4,
+                title: 'Mi Menor Sonolento',
+                type: 'minor',
+                emoji: '🐳',
+                color: 'bg-indigo-300',
+                borderColor: 'border-indigo-400',
+                textColor: 'text-indigo-900',
+                shadow: 'shadow-indigo-300/50',
+                desc: 'A Baleia Bela canta o Mi Menor para dormir. É uma melodia tristonha e bem devagarinho, como as ondas do mar.',
+                tag: 'Soneca',
+                notes: ['E3', 'F#3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4']
+            },
+            {
+                id: 5,
+                title: 'Fá Maior Voador',
+                type: 'major',
+                emoji: '🦜',
+                color: 'bg-orange-300',
+                borderColor: 'border-orange-400',
+                textColor: 'text-orange-900',
+                shadow: 'shadow-orange-300/50',
+                desc: 'O Papagaio Paco canta alto no Fá Maior! Uma aventura no céu cheio de nuvens de algodão.',
+                tag: 'Aventura',
+                notes: ['F3', 'G3', 'A3', 'Bb3', 'C4', 'D4', 'E4', 'F4']
+            },
+            {
+                id: 6,
+                title: 'Ré Menor Tímido',
+                type: 'minor',
+                emoji: '🐢',
+                color: 'bg-purple-300',
+                borderColor: 'border-purple-400',
+                textColor: 'text-purple-900',
+                shadow: 'shadow-purple-300/50',
+                desc: 'A Tartaruga Tati anda devagar com o Ré Menor. Uma música que parece que está escondida dentro da carapaça.',
+                tag: 'Devagarinho',
+                notes: ['D3', 'E3', 'F3', 'G3', 'A3', 'Bb3', 'C4', 'D4']
+            }
+        ];
+
+        // --- ESTADO DA APLICAÇÃO ---
+        let currentFilter = 'all';
+        let cartCount = 0;
+        let favorites = [];
+        let selectedItem = null;
+        let isPlaying = false;
+        let toastTimeout;
+
+        // --- ÍCONES SVG UTILITÁRIOS ---
+        const icons = {
+            heart: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+            cart: `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>`,
+            x: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+            play: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>`,
+            loader: `<svg class="animate-spin" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`,
+            musicSmall: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`
+        };
+
+        // --- FUNÇÕES MÁGICAS ---
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.innerText = msg;
+            
+            toast.classList.remove('hidden');
+            toast.classList.add('flex', 'animate-bounce-in');
+            
+            // Recomeçar a animação
+            toast.style.animation = 'none';
+            toast.offsetHeight; /* trigger reflow */
+            toast.style.animation = null;
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex', 'animate-bounce-in');
+            }, 3000);
+        }
+
+        function handleAddToCart(event) {
+            event.stopPropagation();
+            cartCount++;
+            
+            // Atualizar o emblema
+            const badge = document.getElementById('cart-badge');
+            badge.innerText = cartCount;
+            badge.classList.remove('hidden');
+            badge.classList.add('flex');
+
+            // Animar o ícone principal do carrinho
+            const iconContainer = document.getElementById('cart-icon-container');
+            const icon = document.getElementById('cart-icon');
+            
+            iconContainer.classList.add('bg-pink-100');
+            icon.classList.add('animate-bump');
+            icon.setAttribute('fill', '#0284c7');
+
+            showToast('Música guardada na caixinha! 🎁');
+
+            setTimeout(() => {
+                iconContainer.classList.remove('bg-pink-100');
+                icon.classList.remove('animate-bump');
+            }, 400);
+        }
+
+        function toggleFavorite(event, id) {
+            event.stopPropagation();
+            const index = favorites.indexOf(id);
+            if (index > -1) {
+                favorites.splice(index, 1);
+            } else {
+                favorites.push(id);
+                showToast('Adorou esta música! ❤️');
+            }
+            renderGrid(); // Re-renderizar o grid para atualizar o ícone
+        }
+
+        function setFilter(type) {
+            currentFilter = type;
+            
+            // Atualizar os botões visualmente
+            const styles = {
+                all: { active: 'bg-purple-500 border-purple-700 text-white shadow-lg', inactive: 'bg-white border-gray-200 text-gray-500 hover:bg-purple-50' },
+                major: { active: 'bg-yellow-400 border-yellow-600 text-yellow-900 shadow-lg', inactive: 'bg-white border-gray-200 text-gray-500 hover:bg-yellow-50' },
+                minor: { active: 'bg-blue-400 border-blue-600 text-white shadow-lg', inactive: 'bg-white border-gray-200 text-gray-500 hover:bg-blue-50' }
+            };
+
+            ['all', 'major', 'minor'].forEach(t => {
+                const btn = document.getElementById(`btn-filter-${t}`);
+                btn.className = `snap-center shrink-0 px-5 sm:px-6 py-3 rounded-full font-bold text-base sm:text-lg border-b-4 transition-all active:scale-95 ${t === type ? styles[t].active : styles[t].inactive}`;
+            });
+
+            renderGrid();
+        }
+
+        async function playMusicScale() {
+            if (isPlaying || !selectedItem) return;
+            
+            try {
+                if (!window.Tone) {
+                    showToast('A afinar os instrumentos... Tente de novo! 🎸');
+                    return;
+                }
+
+                isPlaying = true;
+                renderModalContent(); // Atualizar para mostrar "A tocar..."
+                
+                await window.Tone.start();
+
+                // Sintetizador Bonito
+                const synth = new window.Tone.Synth({
+                    oscillator: { type: selectedItem.type === 'major' ? 'triangle' : 'sine' },
+                    envelope: { attack: 0.1, decay: 0.2, sustain: 0.5, release: 1.5 }
+                }).toDestination();
+
+                const now = window.Tone.now();
+                const noteDuration = 0.4;
+                
+                selectedItem.notes.forEach((note, index) => {
+                    synth.triggerAttackRelease(note, "8n", now + (index * noteDuration));
+                });
+
+                setTimeout(() => {
+                    isPlaying = false;
+                    if (selectedItem) renderModalContent(); // Voltar o botão ao normal se o modal ainda estiver aberto
+                }, selectedItem.notes.length * noteDuration * 1000);
+
+            } catch (error) {
+                console.error("Erro ao tocar som:", error);
+                isPlaying = false;
+                if (selectedItem) renderModalContent();
+                showToast('Ups, o instrumento desafinou! 🎺');
+            }
+        }
+
+        function openModal(id) {
+            selectedItem = MUSICAS.find(m => m.id === id);
+            renderModalContent();
+        }
+
+        function closeModal(event) {
+            // Impedir fechar se clicar dentro do cartão ou se estiver a tocar
+            if (event && event.target.closest('.modal-card')) return;
+            if (isPlaying) return;
+            
+            const modal = document.getElementById('modal-container');
+            modal.classList.add('hidden');
+            modal.innerHTML = '';
+            selectedItem = null;
+        }
+
+        // --- FUNÇÕES DE RENDERIZAÇÃO (HTML) ---
+
+        function renderGrid() {
+            const grid = document.getElementById('music-grid');
+            grid.innerHTML = ''; // Limpar atual
+
+            const filtered = MUSICAS.filter(m => currentFilter === 'all' || m.type === currentFilter);
+
+            filtered.forEach(musica => {
+                const isFav = favorites.includes(musica.id);
+                const heartColor = isFav ? 'text-red-500 fill-red-500 animate-heart' : 'text-slate-500';
+
+                const cardHTML = `
+                    <div onclick="openModal(${musica.id})" class="snap-center shrink-0 w-[85vw] sm:w-auto relative cursor-pointer rounded-[2rem] p-6 border-b-8 transition-all duration-300 ${musica.color} ${musica.borderColor} ${musica.shadow} hover:-translate-y-2 hover:scale-105 hover:shadow-2xl hover:brightness-105 active:scale-95 active:translate-y-0 active:border-b-4 active:mt-1 group">
+                        
+                        <!-- Botão Coração Favoritar -->
+                        <button onclick="toggleFavorite(event, ${musica.id})" class="absolute top-4 right-4 bg-white/70 backdrop-blur-md p-3 rounded-full shadow-sm active:scale-75 transition-transform hover:bg-white z-10">
+                            <span class="${heartColor} transition-colors inline-block">${icons.heart}</span>
+                        </button>
+
+                        <!-- Badge Tag -->
+                        <span class="absolute top-4 left-4 bg-white/80 backdrop-blur-md px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider text-slate-700 shadow-sm">
+                            ${musica.tag}
+                        </span>
+
+                        <!-- Conteúdo -->
+                        <div class="flex flex-col items-center text-center mt-8 pointer-events-none">
+                            <div class="text-7xl mb-4 drop-shadow-xl transform transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
+                                ${musica.emoji}
+                            </div>
+                            <h3 class="text-2xl font-black mb-2 leading-tight ${musica.textColor}">
+                                ${musica.title}
+                            </h3>
+                            <p class="text-sm font-medium mb-6 line-clamp-2 opacity-80 ${musica.textColor}">
+                                ${musica.desc}
+                            </p>
+                        </div>
+                        
+                        <!-- Botão Carrinho -->
+                        <button onclick="handleAddToCart(event)" class="w-full py-3.5 rounded-2xl font-black text-lg flex items-center justify-center gap-2 bg-white/90 shadow-sm transition-all active:scale-95 border-b-4 border-gray-200 hover:bg-white ${musica.textColor} relative z-10">
+                            ${icons.cart}
+                            Guardar
+                        </button>
+                    </div>
+                `;
+                grid.insertAdjacentHTML('beforeend', cardHTML);
+            });
+        }
+
+        function renderModalContent() {
+            if (!selectedItem) return;
+            const modal = document.getElementById('modal-container');
+            
+            const btnStateClass = isPlaying 
+                ? 'scale-95 border-b-0 mt-1 opacity-90' 
+                : 'active:scale-95 active:border-b-0 active:mt-1 hover:bg-gray-50 cursor-pointer';
+
+            const btnContent = isPlaying 
+                ? `${icons.loader} A tocar... 
+                   <span class="absolute right-6 animate-note text-pink-500">${icons.musicSmall}</span>
+                   <span class="absolute left-6 animate-note text-purple-500" style="animation-delay: 0.3s">${icons.musicSmall}</span>`
+                : `${icons.play} Ouvir o Som!`;
+
+            const notesHtml = selectedItem.notes.map(n => `<span class="bg-white/50 px-2 py-1 rounded-md">${n}</span>`).join('');
+
+            modal.innerHTML = `
+                <!-- Overlay Escuro -->
+                <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onclick="closeModal(event)"></div>
+                
+                <!-- Card do Modal -->
+                <div class="modal-card relative w-full max-w-sm rounded-[2.5rem] p-6 sm:p-8 text-center shadow-2xl z-10 transform transition-all animate-bounce-modal ${selectedItem.color} border-b-8 ${selectedItem.borderColor}">
+                    
+                    <!-- Botão Fechar -->
+                    <button onclick="closeModal(event); event.stopPropagation();" ${isPlaying ? 'disabled' : ''} class="absolute -top-4 -right-4 bg-white border-4 border-slate-200 p-2 rounded-full text-slate-500 hover:text-red-500 shadow-lg active:scale-90 disabled:opacity-50 z-20">
+                        ${icons.x}
+                    </button>
+
+                    <div class="text-8xl sm:text-9xl mb-4 drop-shadow-2xl ${isPlaying ? 'animate-bounce' : ''}">
+                        ${selectedItem.emoji}
+                    </div>
+                    
+                    <h2 class="text-2xl sm:text-3xl font-black mb-4 leading-tight ${selectedItem.textColor}">
+                        ${selectedItem.title}
+                    </h2>
+                    
+                    <div class="bg-white/60 rounded-3xl p-4 mb-6 shadow-inner text-left max-h-[30vh] overflow-y-auto hide-scrollbar">
+                        <p class="text-base sm:text-lg font-medium leading-relaxed ${selectedItem.textColor}">
+                            ${selectedItem.desc}
+                        </p>
+                        <div class="mt-3 text-sm opacity-80 font-bold flex flex-wrap gap-1">
+                            Notas: ${notesHtml}
+                        </div>
+                    </div>
+
+                    <!-- BOTÃO MÁGICO DE TOCAR SOM -->
+                    <button onclick="playMusicScale()" ${isPlaying ? 'disabled' : ''} class="w-full py-4 rounded-2xl font-black text-xl flex items-center justify-center gap-3 bg-white border-b-4 border-gray-300 shadow-md transition-all ${btnStateClass} ${selectedItem.textColor} overflow-hidden relative">
+                        ${btnContent}
+                    </button>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        // --- INICIALIZAÇÃO ---
+        window.onload = () => {
+            renderGrid();
+        };
+
+    </script>
+</body>
+</html>
